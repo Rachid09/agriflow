@@ -1,0 +1,37 @@
+# Profil des tests d'integration (*IT).
+#
+# La source de donnees est fournie dynamiquement par Testcontainers
+# (@DynamicPropertySource) : aucune URL n'est codee ici.
+#
+# Flyway est actif : les tests valident le schema reellement applique en
+# production, et non un schema genere par Hibernate.
+
+spring:
+  jpa:
+    hibernate:
+      # Le schema provient de Flyway. `validate` verifie que le mapping JPA
+      # correspond bien aux tables migrees : une divergence fait echouer
+      # le demarrage plutot que de produire des erreurs a l'execution.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Aucun jeton n'est valide dans ces tests : ils portent sur la
+          # persistance. Un JWKS fictif evite tout appel reseau vers Keycloak.
+          jwk-set-uri: http://localhost:0/tests/certs
+
+logging:
+  level:
+    root: WARN
+    ma.agriflow: INFO
+    org.flywaydb: INFO

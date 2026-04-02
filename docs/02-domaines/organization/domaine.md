@@ -44,6 +44,30 @@ Un utilisateur peut posséder **plusieurs `Membership`**, un par organisation à
 > autres services ne conservent que les identifiants nécessaires (`tenant_id`, `user_id`) et, si besoin,
 > des projections locales alimentées par événements.
 
+## Organization est la racine du tenant
+
+`organizations.id` **est** le `tenantId` utilisé dans l'ensemble du système AgriFlow.
+
+Cela a une conséquence directe sur le modèle de données : la table `organizations` ne porte
+**aucune colonne `tenant_id`**. Ce n'est pas un oubli — sa clé primaire joue déjà ce rôle, et
+dupliquer l'identité d'une ligne dans une seconde colonne n'apporterait rien tout en créant un
+risque d'incohérence.
+
+Les conventions qui en découlent :
+
+| Portée | Colonne utilisée |
+|---|---|
+| Table `organizations` | `id` (la racine, aucune colonne `tenant_id`) |
+| Tables filles d'Organization Management (`memberships`, `invitations`, `organization_settings`) | `organization_id` |
+| Tables des autres microservices (`farm_db`, `crm_db`, `sales_db`) | `tenant_id`, correspondant à `organizations.id` |
+
+Les autres services référencent cet identifiant **sans clé étrangère SQL**, puisque leurs bases sont
+distinctes (voir [ADR-0007](../../adr/ADR-0007-database-per-service.md)). L'intégrité référentielle
+entre services est assurée par les contrats d'API et les événements, non par la base de données.
+
+Voir [ADR-0001](../../adr/ADR-0001-strategie-multi-tenant.md).
+
+
 ## Événements publiés
 
 | Événement | Déclencheur |

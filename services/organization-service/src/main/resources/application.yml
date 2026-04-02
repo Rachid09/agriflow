@@ -99,18 +99,24 @@ springdoc:
     path: /swagger-ui.html
 
 ---
-# Profil de test : ni base de donnees, ni Keycloak requis.
+# Profil de test.
+#
+# H2 a ete retire volontairement : simuler PostgreSQL avec une autre base masque
+# les differences de comportement (types, contraintes, expressions regulieres des
+# CHECK). Les tests touchant la persistance utilisent un vrai PostgreSQL via
+# Testcontainers (suffixe *IT).
+#
+# Les tests unitaires de domaine et de cas d'utilisation n'ont besoin d'aucune
+# base : ils n'utilisent pas ce profil.
 spring:
   config:
     activate:
       on-profile: test
-  datasource:
-    url: jdbc:h2:mem:organization_test;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  jpa:
-    hibernate:
-      ddl-auto: none
+  autoconfigure:
+    # Aucune source de donnees n'est requise pour les tests de la couche web :
+    # les cas d'utilisation y sont simules.
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jpa.autoconfigure.HibernateJpaAutoConfiguration
   flyway:
     enabled: false

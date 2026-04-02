@@ -33,7 +33,15 @@ x-env-jvm: &env-jvm
   TZ: ${TZ:-UTC}
   LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT:-INFO}
   LOG_LEVEL_AGRIFLOW: ${LOG_LEVEL_AGRIFLOW:-DEBUG}
-  KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/${KEYCLOAK_REALM:-agriflow}
+  # L'issuer doit etre IDENTIQUE a celui inscrit dans le jeton par Keycloak,
+  # sinon la validation echoue sur le champ `iss`. Keycloak etant publie sur
+  # localhost:8180 (KC_HOSTNAME), c'est cette valeur qui figure dans les jetons,
+  # y compris pour les appels internes entre conteneurs.
+  # L'issuer doit correspondre EXACTEMENT au champ `iss` des jetons emis par
+  # Keycloak. `host.docker.internal` est joignable a la fois depuis les
+  # conteneurs et depuis la machine hote, ce que `localhost` ne permet pas :
+  # dans un conteneur, `localhost` designe toujours le conteneur lui-meme.
+  KEYCLOAK_ISSUER_URI: http://host.docker.internal:${KEYCLOAK_HOST_PORT:-8180}/realms/${KEYCLOAK_REALM:-agriflow}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS_INTERNAL:-kafka:9092}
 
 networks:
@@ -107,7 +115,7 @@ services:
       KC_METRICS_ENABLED: "true"
       # L'emetteur doit etre identique cote navigateur et cote services, sans
       # quoi la validation du jeton echoue sur le champ `issuer`.
-      KC_HOSTNAME: http://localhost:${KEYCLOAK_HOST_PORT:-8180}
+      KC_HOSTNAME: http://host.docker.internal:${KEYCLOAK_HOST_PORT:-8180}
       KC_HOSTNAME_STRICT: "false"
       KC_HTTP_ENABLED: "true"
     ports:
@@ -197,6 +205,9 @@ services:
       context: ../../services
       dockerfile: api-gateway/Dockerfile
     image: agriflow/api-gateway:0.1.0-SNAPSHOT
+    extra_hosts:
+      # Resolution de la machine hote, qui publie Keycloak sur 8180.
+      - "host.docker.internal:host-gateway"
     environment:
       <<: *env-jvm
       SERVER_PORT: "8080"
@@ -217,6 +228,9 @@ services:
       context: ../../services
       dockerfile: organization-service/Dockerfile
     image: agriflow/organization-service:0.1.0-SNAPSHOT
+    extra_hosts:
+      # Resolution de la machine hote, qui publie Keycloak sur 8180.
+      - "host.docker.internal:host-gateway"
     environment:
       <<: *env-jvm
       SERVER_PORT: "8081"
@@ -238,6 +252,9 @@ services:
       context: ../../services
       dockerfile: farm-service/Dockerfile
     image: agriflow/farm-service:0.1.0-SNAPSHOT
+    extra_hosts:
+      # Resolution de la machine hote, qui publie Keycloak sur 8180.
+      - "host.docker.internal:host-gateway"
     environment:
       <<: *env-jvm
       SERVER_PORT: "8082"
@@ -259,6 +276,9 @@ services:
       context: ../../services
       dockerfile: crm-service/Dockerfile
     image: agriflow/crm-service:0.1.0-SNAPSHOT
+    extra_hosts:
+      # Resolution de la machine hote, qui publie Keycloak sur 8180.
+      - "host.docker.internal:host-gateway"
     environment:
       <<: *env-jvm
       SERVER_PORT: "8083"

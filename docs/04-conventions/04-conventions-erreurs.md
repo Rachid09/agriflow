@@ -20,6 +20,39 @@ Usage standard attendu, à détailler précisément à l'implémentation :
 - `409` — conflit métier (ex. tentative de double conversion d'un prospect, tentative de double réservation).
 - `422` — violation d'une règle métier de validation (ex. surface négative, quantité non positive).
 
+## Format de réponse appliqué
+
+Implémenté dans `organization-service`, à reprendre par les services suivants.
+
+```json
+{
+  "type": "urn:agriflow:problem:organization-code-already-used",
+  "title": "Code d'organisation déjà utilisé",
+  "status": 409,
+  "detail": "Une organisation utilise deja le code COOP-CASA-12.",
+  "instance": "/api/v1/organizations",
+  "errorCode": "ORGANIZATION_CODE_ALREADY_USED",
+  "correlationId": "797e3540-2395-43fc-ae41-4d36d35157cc"
+}
+```
+
+Une erreur de validation ajoute une liste `errors` :
+
+```json
+{
+  "status": 400,
+  "errorCode": "INVALID_REQUEST",
+  "errors": [{ "field": "name", "message": "Le nom de l'organisation est obligatoire." }]
+}
+```
+
+Codes d'erreur définis à ce jour : `INVALID_REQUEST`, `ORGANIZATION_NOT_FOUND`,
+`ORGANIZATION_CODE_ALREADY_USED`, `TECHNICAL_ERROR`.
+
+> Les erreurs **inattendues** ne sont jamais traduites en erreur métier : un gestionnaire technique
+> distinct les capture, les journalise et renvoie un 500 sans divulguer de trace d'exception. Masquer
+> un défaut réel derrière un message métier trompeur rendrait le diagnostic impossible.
+
 ## Auditabilité
 
 Les opérations métier importantes (listées dans le parcours end-to-end, voir

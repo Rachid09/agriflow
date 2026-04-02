@@ -5,13 +5,16 @@ Ce fichier complète [AGENTS.md](AGENTS.md) avec des consignes spécifiques à C
 ## Contexte du projet
 
 Voir [README.md](README.md) et [docs/README.md](docs/README.md) pour la présentation complète du projet.
-AgriFlow ERP est actuellement en phase de cadrage documentaire uniquement.
+
+Le bootstrap technique est terminé et la **première tranche verticale métier** est implémentée dans
+`organization-service` (création et consultation d'organisations). Les autres services restent des
+squelettes techniques sans fonctionnalité métier.
 
 ## Comportement attendu
 
 - Respecter strictement les règles listées dans [AGENTS.md](AGENTS.md).
-- Ne pas initier de code applicatif, de fichier de build, de Dockerfile ou de docker-compose tant que la
-  phase documentaire n'est pas explicitement close par l'utilisateur.
+- Ne pas étendre le périmètre métier sans demande explicite : `Membership`, invitations, Transactional
+  Outbox et publication Kafka ne sont pas implémentés et ne doivent pas l'être spontanément.
 - Avant toute proposition d'architecture ou de code futur, vérifier la cohérence avec :
   - [docs/01-architecture/](docs/01-architecture/)
   - [docs/adr/](docs/adr/)

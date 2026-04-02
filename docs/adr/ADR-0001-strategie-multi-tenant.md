@@ -33,6 +33,27 @@ Trois stratégies classiques existent pour le multi-tenant au niveau des donnée
 - En développement local, ces bases peuvent partager la même instance PostgreSQL, mais conservent des
   bases et utilisateurs PostgreSQL distincts.
 
+## Clarification — la table `organizations` ne porte pas de `tenant_id`
+
+*Ajout postérieur à l'acceptation de cette décision. Il en précise l'application sans en modifier le
+sens : le principe « chaque donnée métier contient un `tenant_id` » reste inchangé.*
+
+`Organization` est la **racine du tenant** : `organizations.id` *est* le `tenantId` du système. La
+table `organizations` ne contient donc aucune colonne `tenant_id`, sa clé primaire remplissant déjà
+ce rôle.
+
+Conventions dérivées :
+
+- les tables filles d'Organization Management (`memberships`, `invitations`,
+  `organization_settings`) utilisent une colonne **`organization_id`** ;
+- les tables des autres microservices utilisent une colonne **`tenant_id`** dont la valeur
+  correspond à `organizations.id`, **sans clé étrangère SQL** — les bases étant distinctes, une
+  contrainte référentielle entre elles est impossible et contraire à
+  [ADR-0007](ADR-0007-database-per-service.md).
+
+Voir [02-domaines/organization/domaine.md](../02-domaines/organization/domaine.md).
+
+
 ## Alternatives envisagées
 
 | Alternative | Raison de non-retenue |

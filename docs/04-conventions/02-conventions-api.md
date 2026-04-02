@@ -28,7 +28,47 @@ vérification et la réservation de quantité. Le schéma Protobuf précis sera 
 l'implémentation, en cohérence avec le modèle conceptuel décrit dans
 [02-domaines/farm-management/domaine.md](../02-domaines/farm-management/domaine.md).
 
+## Conventions appliquées (première implémentation)
+
+Ces conventions ont été fixées lors de l'implémentation d'`organization-service` et s'appliquent aux
+API suivantes.
+
+### Langue
+
+- **Code, champs d'API et codes d'erreur en anglais** : `code`, `name`, `status`, `createdAt`,
+  `updatedAt`, `ORGANIZATION_NOT_FOUND`.
+- **Documentation et messages d'erreur destinés à un humain en français.**
+
+### Versionnement
+
+Dans le chemin : `/api/v1/...` (tranche Q16, qui est donc close).
+
+### Réponses d'erreur — RFC 7807
+
+Chaque erreur retourne un `ProblemDetail` enrichi de deux propriétés :
+
+| Propriété | Rôle |
+|---|---|
+| `errorCode` | Code métier stable, indépendant du code HTTP |
+| `correlationId` | Relie la réponse à l'entrée de journal correspondante |
+
+Le champ `type` utilise une **URN** : `urn:agriflow:problem:<identifiant>`. Une URL `https://`
+laisserait attendre un document consultable, ce qui imposerait de contrôler et d'héberger un domaine.
+
+Une erreur de validation ajoute une liste `errors`, chaque entrée portant `field` et `message`, afin
+que le client puisse corriger tous les champs fautifs en une seule fois.
+
+### Répartition 400 / 422
+
+- **400** — la requête est mal formée : champ absent, format invalide, JSON illisible, UUID incorrect.
+- **422** — réservé aux règles métier nécessitant l'état du système (aucune à ce stade).
+
+### Idempotence
+
+Non implémentée. Les conventions actuelles ne l'exigent pas ; elle sera étudiée si un besoin réel
+apparaît (rejeu de requête sur réseau instable).
+
 ## Décisions ouvertes
 
-- Q16. Convention exacte de versionnement d'API (chemin vs en-tête) — à trancher à l'implémentation, sans
-  impact architectural majeur identifié pour l'instant.
+- ~~Q16. Convention de versionnement d'API~~ — **tranchée** : versionnement dans le chemin (`/api/v1/`).
+- Idempotence des créations : à étudier si un besoin réel se manifeste.

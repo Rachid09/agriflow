@@ -27,9 +27,23 @@ Uniquement le socle technique nécessaire au démarrage :
 - Dockerfile multi-étapes avec utilisateur non-root ;
 - test de démarrage du contexte applicatif.
 
-## Ce qu'aucun service ne contient
+## organization-service — première tranche métier implémentée
 
-**Aucune fonctionnalité métier n'est implémentée.** Il n'existe :
+Ce service dispose désormais d'une fonctionnalité métier réelle : création et consultation
+d'organisations. Voir [son README](../../services/organization-service/README.md).
+
+| Endpoint | Rôle requis |
+|---|---|
+| `POST /api/v1/organizations` | `agriflow-platform-admin` |
+| `GET /api/v1/organizations/{organizationId}` | `agriflow-platform-admin` |
+| `GET /api/v1/organizations/by-code/{code}` | `agriflow-platform-admin` |
+
+Il reste sans `Membership`, sans invitation, sans publication d'événement Kafka.
+
+## Ce que les autres services ne contiennent pas
+
+`api-gateway`, `farm-service` et `crm-service` restent des squelettes techniques. Il n'existe pour
+eux :
 
 - aucune entité (`Organization`, `Membership`, `Plot`, `Customer`, `Lead`, `Order`…) ;
 - aucune migration métier, aucune table fonctionnelle ;
@@ -41,28 +55,30 @@ Les routes déclarées dans la gateway (`/api/v1/organizations/**`, etc.) sont d
 elles pointent vers des services qui ne les exposent pas encore et renverront donc une erreur 404 une
 fois authentifiées.
 
-## Structure type
+## Structure en couches
+
+Structure établie par `organization-service`, à reprendre par les services suivants :
 
 ```
-services/organization-service/
-├── pom.xml
-├── Dockerfile
-└── src/
-    ├── main/
-    │   ├── java/ma/agriflow/organization/
-    │   │   ├── OrganizationServiceApplication.java
-    │   │   └── technical/
-    │   │       ├── CorrelationIdFilter.java
-    │   │       ├── SecurityConfiguration.java
-    │   │       └── TechnicalExceptionHandler.java
-    │   └── resources/
-    │       ├── application.yml
-    │       └── logback-spring.xml
-    └── test/java/ma/agriflow/organization/
-        └── OrganizationServiceApplicationTest.java
+src/main/java/ma/agriflow/<service>/
+├── domain/          Agrégat, Value Objects, port de repository
+│                    Aucune dépendance Spring ou JPA : testable sans contexte.
+├── application/     Cas d'utilisation, commandes, transactions
+├── infrastructure/  Entité JPA, mapper, adaptateur du port
+├── api/             Contrôleur, DTO, gestion des erreurs métier
+├── technical/       Sécurité, correlation ID, erreurs techniques
+└── config/          Beans applicatifs (horloge, etc.)
 ```
 
-Le package `technical` isole volontairement l'infrastructure technique du futur code métier.
+Deux principes structurants :
+
+- **Le modèle de domaine et l'entité JPA sont des classes distinctes.** JPA impose un constructeur
+  sans argument et des champs modifiables ; ces contraintes techniques ne doivent pas dicter la forme
+  du modèle métier. La séparation permet aussi de tester le domaine sans base de données.
+- **Le repository est une interface du domaine**, implémentée dans l'infrastructure. Les cas
+  d'utilisation se testent ainsi avec une implémentation en mémoire.
+
+Un service sans fonctionnalité métier ne contient que `technical/`.
 
 ## Indépendance des services
 
@@ -103,5 +119,7 @@ Les routes sont entièrement externalisées et surchargeables par variables d'en
 
 ## Documentation OpenAPI
 
-springdoc est configuré sur les trois services métier (`/swagger-ui.html`, `/v3/api-docs`). Aucune API
-métier n'étant exposée, la documentation générée est actuellement vide.
+springdoc est configuré sur les trois services métier (`/swagger-ui.html`, `/v3/api-docs`).
+
+`organization-service` y documente ses trois endpoints. Pour `farm-service` et `crm-service`, la
+documentation générée reste vide, aucune API métier n'y étant exposée.

@@ -48,6 +48,35 @@ Les identifiants administrateur sont dans `.env` (`KEYCLOAK_ADMIN` / `KEYCLOAK_A
 Représente les API AgriFlow. Sert à définir l'**audience** (`aud`) attendue dans les jetons, vérifiée
 localement par la gateway et les services.
 
+## Client de test en ligne de commande
+
+Un troisième client, **`agriflow-dev-cli`**, permet d'obtenir un jeton par script (curl, vérifications
+manuelles) :
+
+```bash
+TOKEN=$(curl -s -X POST \
+  "http://localhost:8180/realms/agriflow/protocol/openid-connect/token" \
+  -d "client_id=agriflow-dev-cli" \
+  -d "username=dev-admin" -d "password=dev-admin" \
+  -d "grant_type=password" | jq -r .access_token)
+```
+
+Ce client active le *grant password*, que `agriflow-web-admin` interdit volontairement : une
+application web ne doit jamais manipuler le mot de passe de l'utilisateur, elle passe par
+Authorization Code + PKCE.
+
+> **`agriflow-dev-cli` est réservé au développement local** et ne doit exister dans aucun
+> environnement partagé.
+
+## Issuer et validation entre conteneurs
+
+L'issuer est `http://host.docker.internal:8180/realms/agriflow`.
+
+Ce nom peut surprendre ; il résout un problème concret. Le champ `iss` d'un jeton doit être
+**identique** à l'URL que le service utilise pour valider ce jeton. Or `localhost` ne convient pas :
+dans un conteneur, il désigne le conteneur lui-même, pas Keycloak. `host.docker.internal` est
+joignable à la fois depuis les conteneurs et depuis la machine hôte.
+
 ## Validation locale des jetons
 
 Chaque service valide les JWT **localement**, via les clés publiques exposées par le JWKS. Aucun appel

@@ -1,0 +1,16 @@
+{
+  "folders": [
+    { "name": "root", "path": "." },
+    { "name": "api-gateway", "path": "services/api-gateway" },
+    { "name": "organization-service", "path": "services/organization-service" },
+    { "name": "farm-service", "path": "services/farm-service" },
+    { "name": "crm-service", "path": "services/crm-service" },
+    { "name": "web-admin", "path": "apps/web-admin" }
+  ],
+  "settings": {
+    "java.import.maven.enabled": true,
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.import.gradle.enabled": false,
+    "java.import.projectSelection": "automatic"
+  }
+}

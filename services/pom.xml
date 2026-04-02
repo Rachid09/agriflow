@@ -38,7 +38,9 @@
 
         <!-- Versions centralisees des dependances hors BOM Spring Boot -->
         <spotless.version>2.44.5</spotless.version>
-        <palantir-java-format.version>2.50.0</palantir-java-format.version>
+        <!-- 2.71.0 minimum : les versions anterieures sont incompatibles avec les
+             internes du compilateur JDK 25 (DeferredDiagnosticHandler.getDiagnostics). -->
+        <palantir-java-format.version>2.71.0</palantir-java-format.version>
         <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
         <testcontainers.version>1.20.4</testcontainers.version>
     </properties>

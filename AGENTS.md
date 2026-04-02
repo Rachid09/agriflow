@@ -13,11 +13,15 @@ Le **bootstrap technique est terminé** : quatre projets Spring Boot (`api-gatew
 `organization-service`, `farm-service`, `crm-service`), une application Vue.js (`web-admin`), une
 infrastructure locale Docker Compose (PostgreSQL, Keycloak, Kafka), une chaîne de qualité et des tests.
 
-**Aucune fonctionnalité métier n'est implémentée** : ni entité (`Organization`, `Plot`, `Customer`…),
-ni migration métier, ni endpoint REST métier, ni producteur ou consommateur Kafka, ni contrat gRPC.
+**Première tranche verticale métier implémentée** dans `organization-service` : création et
+consultation d'organisations (`POST /api/v1/organizations`, `GET /{id}`, `GET /by-code/{code}`), avec
+migration Flyway, sécurité PLATFORM_ADMIN et 101 tests.
 
-Ne pas démarrer l'implémentation métier sans demande explicite de l'utilisateur. `sales-service` et
-`notification-service` ne sont pas encore créés.
+**Non implémenté** : `Membership`, invitations, modification, suspension via API, suppression,
+listage, Transactional Outbox, publication Kafka, contrat gRPC. `farm-service` et `crm-service`
+restent des squelettes techniques. `sales-service` et `notification-service` n'existent pas.
+
+Ne pas étendre ce périmètre sans demande explicite de l'utilisateur.
 
 ## Commandes utiles
 
