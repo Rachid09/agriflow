@@ -1,0 +1,65 @@
+# --- Secrets et configuration locale ---
+# Le fichier .env contient les valeurs locales reelles : il ne doit JAMAIS etre versionne.
+# Seul .env.example est versionne (valeurs de developpement, non sensibles).
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.jks
+!platform/keycloak/**/*.json
+
+# --- Java / Maven ---
+target/
+!.mvn/wrapper/maven-wrapper.properties
+.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+!**/.mvn/wrapper/*.jar
+hs_err_pid*
+replay_pid*
+
+# --- Node / frontend ---
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.tsbuildinfo
+.eslintcache
+npm-debug.log*
+yarn-error.log*
+
+# --- Tests et rapports ---
+**/test-results/
+**/surefire-reports/
+**/failsafe-reports/
+**/jacoco.exec
+
+# --- Donnees locales Docker (si un bind mount est utilise) ---
+platform/**/data/
+.docker-data/
+
+# --- IDE ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.settings/
+.project
+.classpath
+.factorypath
+
+# --- Systeme d'exploitation ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Divers ---
+*.log
+tmp/
+.tmp/

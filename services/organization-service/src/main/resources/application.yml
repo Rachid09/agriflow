@@ -1,0 +1,116 @@
+# =============================================================================
+# organization-service — configuration de base
+#
+# Toutes les valeurs sensibles ou dependantes de l'environnement sont injectees
+# par variables d'environnement. Aucun secret n'est ecrit dans ce fichier.
+# =============================================================================
+
+spring:
+  application:
+    name: organization-service
+
+  # Acces exclusif a organization_db (ADR-0001, ADR-0007).
+  # Ce service ne recoit JAMAIS les identifiants d'une autre base.
+  datasource:
+    url: ${ORGANIZATION_DB_URL:jdbc:postgresql://localhost:5433/organization_db}
+    username: ${ORGANIZATION_DB_USER:organization_user}
+    password: ${ORGANIZATION_DB_PASSWORD:dev_only_organization_pwd}
+    hikari:
+      pool-name: organization-pool
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      connection-timeout: 10000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Le schema est gere exclusivement par Flyway : Hibernate ne doit jamais
+      # modifier la structure de la base.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # Aucune migration metier n'existe a ce stade du bootstrap.
+    # Une base vide est donc un etat valide.
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Validation LOCALE de la signature via le JWKS de Keycloak (ADR-0004).
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/agriflow}
+
+  threads:
+    virtual:
+      # Threads virtuels (Java 21) : simplifient la gestion de la concurrence
+      # pour un service majoritairement bloquant sur des appels I/O.
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+  error:
+    # Ne jamais divulguer de trace d'exception au client.
+    include-stacktrace: never
+    include-message: never
+
+# Endpoints techniques : uniquement ceux reellement necessaires (ADR-0016).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      # Le detail de sante n'est expose qu'aux appelants authentifies.
+      show-details: when-authorized
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  application:
+    name: organization-service
+    context: Organization Management
+    environment: ${AGRIFLOW_ENV:local}
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    ma.agriflow: ${LOG_LEVEL_AGRIFLOW:DEBUG}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+# Profil de test : ni base de donnees, ni Keycloak requis.
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:organization_test;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: false

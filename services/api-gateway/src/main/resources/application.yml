@@ -1,0 +1,87 @@
+# =============================================================================
+# api-gateway — point d'entree unique des API AgriFlow
+#
+# Les routes sont entierement externalisees : elles peuvent etre surchargees par
+# environnement sans recompilation.
+# =============================================================================
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Routage uniquement : aucune transformation du modele metier.
+          routes:
+            - id: organization-service
+              uri: ${ORGANIZATION_SERVICE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/organizations/**,/api/v1/memberships/**
+            - id: farm-service
+              uri: ${FARM_SERVICE_URI:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/plots/**,/api/v1/crop-cycles/**,/api/v1/harvests/**
+            - id: crm-service
+              uri: ${CRM_SERVICE_URI:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/leads/**,/api/v1/customers/**
+
+          httpclient:
+            # Delais volontairement courts : une requete bloquee doit echouer vite
+            # plutot que de saturer la gateway.
+            connect-timeout: 3000
+            response-timeout: 10s
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Validation locale de la signature via JWKS (ADR-0004).
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/agriflow}
+
+agriflow:
+  gateway:
+    cors:
+      # En developpement local, seule l'origine de web-admin est autorisee.
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+
+info:
+  application:
+    name: api-gateway
+    role: Point d'entree unique
+    environment: ${AGRIFLOW_ENV:local}
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    ma.agriflow: ${LOG_LEVEL_AGRIFLOW:DEBUG}
+
+---
+# Profil de test : aucun appel a Keycloak n'est effectue.
+# Un JWKS fictif suffit car aucun jeton n'est valide pendant les tests unitaires.
+spring:
+  config:
+    activate:
+      on-profile: test
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:0/protocole-inexistant/certs

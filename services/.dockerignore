@@ -1,0 +1,19 @@
+# Contexte de build Docker — repertoire services/
+# Limite le contexte transmis au daemon : build plus rapide et aucun fichier
+# sensible ou inutile embarque dans une couche d'image.
+
+**/target/
+**/.git/
+**/.idea/
+**/*.iml
+**/.DS_Store
+
+# Aucun fichier d'environnement ne doit entrer dans une image.
+**/.env
+**/.env.*
+!**/.env.example
+
+**/*.log
+**/README.md
+**/Dockerfile
+**/.dockerignore

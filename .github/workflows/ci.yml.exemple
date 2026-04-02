@@ -1,0 +1,167 @@
+# =============================================================================
+# Pipeline CI — AgriFlow ERP (GitHub Actions)
+#
+# CE FICHIER EST INACTIF.
+#
+# L'extension `.exemple` empeche son execution : aucun depot Git n'etait
+# initialise au moment du bootstrap, donc aucun fournisseur Git n'a pu etre
+# identifie (voir docs/05-developpement/13-ci.md).
+#
+# Pour l'activer sur GitHub :
+#   mv .github/workflows/ci.yml.exemple .github/workflows/ci.yml
+#
+# Principe : le pipeline n'execute que des commandes `make`, identiques a
+# celles utilisees en local. Une CI qui diverge du poste de developpement
+# produit des echecs impossibles a reproduire.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Une nouvelle execution annule la precedente sur la meme branche.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '24'
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  qualite-backend:
+    name: Qualite et tests — backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          # Mise en cache des dependances Maven entre executions.
+          cache: maven
+
+      - name: Verifier le formatage Java
+        run: |
+          for service in api-gateway organization-service farm-service crm-service; do
+            (cd services/$service && ../mvnw -B spotless:check)
+          done
+
+      - name: Tests unitaires
+        run: |
+          for service in api-gateway organization-service farm-service crm-service; do
+            (cd services/$service && ../mvnw -B test)
+          done
+
+      - name: Construction des services
+        run: |
+          for service in api-gateway organization-service farm-service crm-service; do
+            (cd services/$service && ../mvnw -B -DskipTests package)
+          done
+
+      - name: Publier les rapports de tests
+        # Les rapports sont publies meme si les tests ont echoue.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-backend
+          path: services/*/target/surefire-reports/
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  qualite-frontend:
+    name: Qualite et tests — frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web-admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web-admin/package-lock.json
+
+      # `npm ci` installe exactement les versions du lockfile.
+      - name: Installer les dependances
+        run: npm ci
+
+      - name: Verifier le formatage
+        run: npm run format:check
+
+      - name: Analyse statique
+        run: npm run lint
+
+      - name: Verification des types
+        run: npm run type-check
+
+      - name: Tests unitaires
+        run: npm run test:unit
+
+      - name: Build de production
+        run: npm run build
+        env:
+          VITE_API_GATEWAY_URL: http://localhost:8000
+          VITE_KEYCLOAK_URL: http://localhost:8180
+          VITE_KEYCLOAK_REALM: agriflow
+          VITE_KEYCLOAK_CLIENT_ID: agriflow-web-admin
+
+  # ---------------------------------------------------------------------------
+  validation-docker:
+    name: Validation Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparer le fichier d'environnement
+        # Valeurs de developpement, necessaires a la validation de la syntaxe.
+        run: cp .env.example .env
+
+      - name: Valider la syntaxe Docker Compose
+        run: docker compose --env-file .env -f platform/compose/docker-compose.yml config --quiet
+
+      - name: Construire les images des services
+        run: |
+          for service in api-gateway organization-service farm-service crm-service; do
+            docker build -f services/$service/Dockerfile -t agriflow/$service:ci services/
+          done
+
+      - name: Construire l'image du frontend
+        run: |
+          docker build \
+            --build-arg VITE_API_GATEWAY_URL=http://localhost:8000 \
+            --build-arg VITE_KEYCLOAK_URL=http://localhost:8180 \
+            --build-arg VITE_KEYCLOAK_REALM=agriflow \
+            --build-arg VITE_KEYCLOAK_CLIENT_ID=agriflow-web-admin \
+            -t agriflow/web-admin:ci apps/web-admin
+
+  # ---------------------------------------------------------------------------
+  # Tests d'integration — a activer lorsque de tels tests existeront.
+  # Aucun test *IT n'est ecrit a ce stade (voir docs/05-developpement/11-tests.md).
+  #
+  # tests-integration:
+  #   name: Tests d'integration
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-java@v4
+  #       with:
+  #         java-version: '21'
+  #         distribution: temurin
+  #         cache: maven
+  #     - name: Tests d'integration (Testcontainers)
+  #       run: |
+  #         for service in organization-service farm-service crm-service; do
+  #           (cd services/$service && ../mvnw -B verify -Pintegration)
+  #         done

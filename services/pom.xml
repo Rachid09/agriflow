@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM parent AgriFlow ERP — centralisation des versions uniquement.
+
+  IMPORTANT (ADR-0005) : ce POM parent centralise les VERSIONS et la
+  CONFIGURATION DE BUILD. Il ne cree AUCUN couplage metier entre les services et
+  n'agrege pas les modules : chaque service reste construit, teste et deploye
+  independamment (`./mvnw` depuis le repertoire du service).
+
+  Ce fichier n'est volontairement PAS un POM d'agregation (<modules>) afin qu'un
+  service puisse etre construit sans que les autres soient presents ou valides.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>ma.agriflow</groupId>
+    <artifactId>agriflow-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>AgriFlow ERP — POM parent</name>
+    <description>Centralisation des versions et de la configuration de build des services AgriFlow</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Versions centralisees des dependances hors BOM Spring Boot -->
+        <spotless.version>2.44.5</spotless.version>
+        <palantir-java-format.version>2.50.0</palantir-java-format.version>
+        <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
+        <testcontainers.version>1.20.4</testcontainers.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!--
+              Le BOM Spring Boot 4.1 ne gere plus les versions Testcontainers :
+              le BOM Testcontainers est donc importe explicitement pour garantir
+              la coherence des versions entre tous les services.
+            -->
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!--
+          Dependances communes a TOUS les services AgriFlow.
+          Volontairement limitees au strict minimum technique : observabilite,
+          journalisation structuree et outillage de test.
+          Aucune dependance metier n'est declaree ici.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Journalisation structuree JSON (voir ADR-0016) -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>${logstash-logback-encoder.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!--
+                  Spotless : formatage automatique du code Java.
+                  Le format Palantir est retenu pour sa stabilite et son absence
+                  de configuration a maintenir (voir ADR-0014).
+                -->
+                <plugin>
+                    <groupId>com.diffplug.spotless</groupId>
+                    <artifactId>spotless-maven-plugin</artifactId>
+                    <version>${spotless.version}</version>
+                    <configuration>
+                        <java>
+                            <palantirJavaFormat>
+                                <version>${palantir-java-format.version}</version>
+                            </palantirJavaFormat>
+                            <removeUnusedImports/>
+                            <trimTrailingWhitespace/>
+                            <endWithNewline/>
+                        </java>
+                        <pom>
+                            <sortPom>
+                                <expandEmptyElements>false</expandEmptyElements>
+                            </sortPom>
+                        </pom>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <!--
+                              `mvn verify` echoue si le code n'est pas formate.
+                              Le formatage s'applique avec `mvn spotless:apply`.
+                              La CI et le poste local produisent ainsi le meme resultat.
+                            -->
+                            <id>spotless-check</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <compilerArgs>
+                        <!-- Les noms de parametres sont requis par Spring pour l'injection. -->
+                        <arg>-parameters</arg>
+                        <arg>-Xlint:all,-processing</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!--
+                      Les tests d'integration (suffixe *IT) sont exclus des tests
+                      unitaires : ils necessitent Docker et sont executes
+                      separement (voir docs/05-developpement/07-tests.md).
+                    -->
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

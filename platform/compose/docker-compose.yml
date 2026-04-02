@@ -1,0 +1,292 @@
+# =============================================================================
+# AgriFlow ERP — environnement de DEVELOPPEMENT LOCAL
+#
+# Profils disponibles :
+#   infra      PostgreSQL, Keycloak, Kafka, Kafka UI  (defaut de `make infra-up`)
+#   backend    api-gateway + les trois services metier
+#   frontend   web-admin
+#   full       equivalent a infra + backend + frontend
+#
+# Exemples :
+#   docker compose --profile infra up -d
+#   docker compose --profile infra --profile backend up -d
+#
+# Toutes les valeurs proviennent du fichier .env (copie de .env.example).
+# Aucun secret de production ne doit figurer ici.
+#
+# Ressources : la pile complete demande environ 4 Go de RAM. Sur une machine
+# limitee, demarrer uniquement le profil `infra` et lancer les services
+# directement avec Maven.
+# =============================================================================
+
+name: ${COMPOSE_PROJECT_NAME:-agriflow}
+
+# --- Ancres reutilisables ---------------------------------------------------
+x-service-commun: &service-commun
+  restart: unless-stopped
+  networks: [agriflow]
+  # `container_name` n'est volontairement pas defini : Compose genere des noms
+  # uniques par projet, ce qui evite les collisions avec d'autres piles locales.
+
+x-env-jvm: &env-jvm
+  AGRIFLOW_ENV: ${AGRIFLOW_ENV:-local}
+  TZ: ${TZ:-UTC}
+  LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT:-INFO}
+  LOG_LEVEL_AGRIFLOW: ${LOG_LEVEL_AGRIFLOW:-DEBUG}
+  KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/${KEYCLOAK_REALM:-agriflow}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS_INTERNAL:-kafka:9092}
+
+networks:
+  agriflow:
+    name: agriflow-network
+    driver: bridge
+
+volumes:
+  postgres-data:
+    name: agriflow-postgres-data
+  kafka-data:
+    name: agriflow-kafka-data
+
+services:
+
+  # ===========================================================================
+  # PostgreSQL — une base logique et un utilisateur par service (ADR-0001)
+  # ===========================================================================
+  postgres:
+    <<: *service-commun
+    image: postgres:${POSTGRES_IMAGE_VERSION:-16-alpine}
+    profiles: [infra, full]
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-agriflow_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD est requis (voir .env.example)}
+      POSTGRES_DB: ${POSTGRES_DEFAULT_DB:-postgres}
+      ORGANIZATION_DB_NAME: ${ORGANIZATION_DB_NAME:-organization_db}
+      ORGANIZATION_DB_USER: ${ORGANIZATION_DB_USER:-organization_user}
+      ORGANIZATION_DB_PASSWORD: ${ORGANIZATION_DB_PASSWORD:?requis}
+      FARM_DB_NAME: ${FARM_DB_NAME:-farm_db}
+      FARM_DB_USER: ${FARM_DB_USER:-farm_user}
+      FARM_DB_PASSWORD: ${FARM_DB_PASSWORD:?requis}
+      CRM_DB_NAME: ${CRM_DB_NAME:-crm_db}
+      CRM_DB_USER: ${CRM_DB_USER:-crm_user}
+      CRM_DB_PASSWORD: ${CRM_DB_PASSWORD:?requis}
+      KEYCLOAK_DB_NAME: ${KEYCLOAK_DB_NAME:-keycloak_db}
+      KEYCLOAK_DB_USER: ${KEYCLOAK_DB_USER:-keycloak_user}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?requis}
+    ports:
+      # Port hote 5433 : evite tout conflit avec un PostgreSQL deja installe.
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Scripts d'initialisation, executes au premier demarrage uniquement.
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-agriflow_admin} -d ${POSTGRES_DEFAULT_DB:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ===========================================================================
+  # Keycloak — fournisseur d'identite externe (ADR-0004)
+  # ===========================================================================
+  keycloak:
+    <<: *service-commun
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_IMAGE_VERSION:-26.7.3}
+    profiles: [infra, full]
+    command:
+      - start-dev
+      - --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?requis}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${KEYCLOAK_DB_NAME:-keycloak_db}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak_user}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?requis}
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      # L'emetteur doit etre identique cote navigateur et cote services, sans
+      # quoi la validation du jeton echoue sur le champ `issuer`.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_HOST_PORT:-8180}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_HOST_PORT:-8180}:8080"
+    volumes:
+      - ../keycloak/realms:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres:
+        # Attend la disponibilite reelle de PostgreSQL, pas seulement la
+        # creation du conteneur.
+        condition: service_healthy
+    healthcheck:
+      # L'image Keycloak ne contient ni curl ni wget : la sonde utilise le
+      # descripteur reseau de bash sur l'endpoint de disponibilite dedie.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '\"status\": \"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # ===========================================================================
+  # Kafka — mode KRaft, sans ZooKeeper (ADR-0003)
+  # ===========================================================================
+  kafka:
+    <<: *service-commun
+    image: apache/kafka:${KAFKA_IMAGE_VERSION:-4.3.1}
+    profiles: [infra, full]
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,HOST://0.0.0.0:9094
+      # Deux listeners distincts : `kafka:9092` pour les conteneurs,
+      # `localhost:9094` pour les applications lancees sur la machine hote.
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:${KAFKA_HOST_PORT:-9094}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Broker unique en local : la replication ne peut pas depasser 1.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      # Creation automatique DESACTIVEE volontairement : elle masquerait les
+      # erreurs de configuration en creant des topics non desires.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "${KAFKA_AUTO_CREATE_TOPICS:-false}"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: agriflow-local-cluster
+    ports:
+      - "${KAFKA_HOST_PORT:-9094}:9094"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 45s
+
+  # ===========================================================================
+  # Kafka UI — inspection des topics (developpement uniquement)
+  # ===========================================================================
+  kafka-ui:
+    <<: *service-commun
+    image: ghcr.io/kafbat/kafka-ui:${KAFKA_UI_IMAGE_VERSION:-v1.4.0}
+    profiles: [infra, full]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: agriflow-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      DYNAMIC_CONFIG_ENABLED: "true"
+    ports:
+      - "${KAFKA_UI_HOST_PORT:-8090}:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  # ===========================================================================
+  # Services applicatifs (profil backend)
+  #
+  # Chaque service ne recoit QUE les identifiants de sa propre base (ADR-0001).
+  # ===========================================================================
+  api-gateway:
+    <<: *service-commun
+    profiles: [backend, full]
+    build:
+      # Le contexte est `services/` pour donner acces au POM parent partage.
+      context: ../../services
+      dockerfile: api-gateway/Dockerfile
+    image: agriflow/api-gateway:0.1.0-SNAPSHOT
+    environment:
+      <<: *env-jvm
+      SERVER_PORT: "8080"
+      ORGANIZATION_SERVICE_URI: http://organization-service:8081
+      FARM_SERVICE_URI: http://farm-service:8082
+      CRM_SERVICE_URI: http://crm-service:8083
+      CORS_ALLOWED_ORIGINS: http://localhost:${WEB_ADMIN_PORT:-5173}
+    ports:
+      - "${API_GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  organization-service:
+    <<: *service-commun
+    profiles: [backend, full]
+    build:
+      context: ../../services
+      dockerfile: organization-service/Dockerfile
+    image: agriflow/organization-service:0.1.0-SNAPSHOT
+    environment:
+      <<: *env-jvm
+      SERVER_PORT: "8081"
+      ORGANIZATION_DB_URL: jdbc:postgresql://postgres:5432/${ORGANIZATION_DB_NAME:-organization_db}
+      ORGANIZATION_DB_USER: ${ORGANIZATION_DB_USER:-organization_user}
+      ORGANIZATION_DB_PASSWORD: ${ORGANIZATION_DB_PASSWORD:?requis}
+    ports:
+      - "${ORGANIZATION_SERVICE_PORT:-8081}:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  farm-service:
+    <<: *service-commun
+    profiles: [backend, full]
+    build:
+      context: ../../services
+      dockerfile: farm-service/Dockerfile
+    image: agriflow/farm-service:0.1.0-SNAPSHOT
+    environment:
+      <<: *env-jvm
+      SERVER_PORT: "8082"
+      FARM_DB_URL: jdbc:postgresql://postgres:5432/${FARM_DB_NAME:-farm_db}
+      FARM_DB_USER: ${FARM_DB_USER:-farm_user}
+      FARM_DB_PASSWORD: ${FARM_DB_PASSWORD:?requis}
+    ports:
+      - "${FARM_SERVICE_PORT:-8082}:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  crm-service:
+    <<: *service-commun
+    profiles: [backend, full]
+    build:
+      context: ../../services
+      dockerfile: crm-service/Dockerfile
+    image: agriflow/crm-service:0.1.0-SNAPSHOT
+    environment:
+      <<: *env-jvm
+      SERVER_PORT: "8083"
+      CRM_DB_URL: jdbc:postgresql://postgres:5432/${CRM_DB_NAME:-crm_db}
+      CRM_DB_USER: ${CRM_DB_USER:-crm_user}
+      CRM_DB_PASSWORD: ${CRM_DB_PASSWORD:?requis}
+    ports:
+      - "${CRM_SERVICE_PORT:-8083}:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  # ===========================================================================
+  # Frontend (profil frontend)
+  # ===========================================================================
+  web-admin:
+    <<: *service-commun
+    profiles: [frontend, full]
+    build:
+      context: ../../apps/web-admin
+      dockerfile: Dockerfile
+      args:
+        VITE_API_GATEWAY_URL: http://localhost:${API_GATEWAY_PORT:-8080}
+        VITE_KEYCLOAK_URL: http://localhost:${KEYCLOAK_HOST_PORT:-8180}
+        VITE_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-agriflow}
+        VITE_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_WEB_ADMIN_CLIENT_ID:-agriflow-web-admin}
+    image: agriflow/web-admin:0.1.0-SNAPSHOT
+    ports:
+      - "${WEB_ADMIN_PORT:-5173}:8080"

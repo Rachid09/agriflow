@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Aucun fichier d'environnement ne doit entrer dans une image :
+# les variables VITE_ sont fournies par des arguments de construction.
+.env
+.env.*
+!.env.example
+
+.git/
+.idea/
+.vscode/
+.DS_Store
+*.log
+Dockerfile
+.dockerignore
+README.md
