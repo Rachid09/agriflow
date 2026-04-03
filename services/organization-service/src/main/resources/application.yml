@@ -46,11 +46,40 @@ spring:
           # Validation LOCALE de la signature via le JWKS de Keycloak (ADR-0004).
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/agriflow}
 
+  # Producteur Kafka du relais de l'outbox (ADR-0019, ADR-0020).
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+    admin:
+      # Les topics declares (NewTopic) sont crees au demarrage.
+      # Le service demarre meme si Kafka est absent : l'outbox conserve les evenements.
+      fail-fast: false
+
   threads:
     virtual:
       # Threads virtuels (Java 21) : simplifient la gestion de la concurrence
       # pour un service majoritairement bloquant sur des appels I/O.
       enabled: true
+
+agriflow:
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      poll-interval-ms: 1000
+      batch-size: 100
+      send-timeout-ms: 5000
+    retention: P7D
+  kafka:
+    topics:
+      partitions: 3
+      replicas: 1
 
 server:
   port: ${SERVER_PORT:8081}

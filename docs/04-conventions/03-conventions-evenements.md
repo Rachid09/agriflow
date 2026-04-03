@@ -22,7 +22,15 @@ Chaque événement métier doit porter au minimum :
 - le **payload métier** minimal nécessaire aux consommateurs (Published Language — pas le modèle interne
   complet du service producteur).
 
+## Format et topics
+
+Enveloppe JSON, nommage `agriflow.<contexte>.<evenement>` : voir
+[ADR-0019](../adr/ADR-0019-format-evenements-et-topics.md). Publication via Transactional Outbox :
+[ADR-0020](../adr/ADR-0020-transactional-outbox.md).
+
 ## Catalogue des événements du MVP
+
+Implémenté : `OrganizationCreated` (publication). Les autres événements restent à implémenter.
 
 | Événement | Producteur | Consommateurs envisagés |
 |---|---|---|

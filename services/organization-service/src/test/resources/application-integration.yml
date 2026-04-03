@@ -35,3 +35,10 @@ logging:
     root: WARN
     ma.agriflow: INFO
     org.flywaydb: INFO
+
+# Le relais de l'outbox est desactive par defaut dans les tests d'integration :
+# seuls les tests qui fournissent un Kafka (OutboxKafkaIT) le reactivent.
+agriflow:
+  outbox:
+    relay:
+      enabled: false

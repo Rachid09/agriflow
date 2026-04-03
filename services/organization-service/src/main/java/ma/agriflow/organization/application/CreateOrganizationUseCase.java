@@ -1,6 +1,11 @@
 package ma.agriflow.organization.application;
 
 import java.time.Clock;
+import java.util.UUID;
+import ma.agriflow.organization.application.event.CorrelationIdProvider;
+import ma.agriflow.organization.application.event.EventOutbox;
+import ma.agriflow.organization.application.event.OrganizationCreatedPayload;
+import ma.agriflow.organization.application.event.OutboxMessage;
 import ma.agriflow.organization.domain.Organization;
 import ma.agriflow.organization.domain.OrganizationCode;
 import ma.agriflow.organization.domain.OrganizationCodeAlreadyUsedException;
@@ -23,10 +28,18 @@ public class CreateOrganizationUseCase {
     private static final Logger log = LoggerFactory.getLogger(CreateOrganizationUseCase.class);
 
     private final OrganizationRepository organizationRepository;
+    private final EventOutbox eventOutbox;
+    private final CorrelationIdProvider correlationIdProvider;
     private final Clock clock;
 
-    public CreateOrganizationUseCase(OrganizationRepository organizationRepository, Clock clock) {
+    public CreateOrganizationUseCase(
+            OrganizationRepository organizationRepository,
+            EventOutbox eventOutbox,
+            CorrelationIdProvider correlationIdProvider,
+            Clock clock) {
         this.organizationRepository = organizationRepository;
+        this.eventOutbox = eventOutbox;
+        this.correlationIdProvider = correlationIdProvider;
         this.clock = clock;
     }
 
@@ -60,7 +73,24 @@ public class CreateOrganizationUseCase {
         Organization organization = Organization.create(code, name, clock);
         Organization saved = organizationRepository.save(organization);
 
+        // Meme transaction que l'ecriture metier (ADR-0020) : si la transaction
+        // est annulee, l'evenement disparait avec elle.
+        eventOutbox.append(organizationCreated(saved));
+
         log.info("Organisation creee : id={}, code={}", saved.id(), saved.code().value());
         return saved;
+    }
+
+    /** L'organisation creee est sa propre racine de tenant : tenantId = organizationId. */
+    private OutboxMessage organizationCreated(Organization organization) {
+        return new OutboxMessage(
+                UUID.randomUUID(),
+                OrganizationCreatedPayload.EVENT_TYPE,
+                OrganizationCreatedPayload.SCHEMA_VERSION,
+                organization.id(),
+                clock.instant(),
+                correlationIdProvider.current().orElse(null),
+                organization.id().toString(),
+                OrganizationCreatedPayload.from(organization));
     }
 }

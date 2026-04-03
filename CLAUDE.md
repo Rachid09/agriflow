@@ -13,8 +13,9 @@ squelettes techniques sans fonctionnalité métier.
 ## Comportement attendu
 
 - Respecter strictement les règles listées dans [AGENTS.md](AGENTS.md).
-- Ne pas étendre le périmètre métier sans demande explicite : `Membership`, invitations, Transactional
-  Outbox et publication Kafka ne sont pas implémentés et ne doivent pas l'être spontanément.
+- Ne pas étendre le périmètre métier sans demande explicite. L'utilisateur a demandé la réalisation
+  complète du plan, par phases (phase 1 : socle événementiel, livrée). Chaque phase reste soumise à sa
+  validation avant de passer à la suivante.
 - Avant toute proposition d'architecture ou de code futur, vérifier la cohérence avec :
   - [docs/01-architecture/](docs/01-architecture/)
   - [docs/adr/](docs/adr/)

@@ -114,6 +114,8 @@ Index de la documentation du projet. Tout est rédigé en français
 - [ADR-0016 — Stratégie d'observabilité](adr/ADR-0016-observabilite.md)
 - [ADR-0017 — Distribution Kafka locale](adr/ADR-0017-kafka-local.md)
 - [ADR-0018 — Organisation de Docker Compose](adr/ADR-0018-docker-compose.md)
+- [ADR-0019 — Format des événements et nommage des topics](adr/ADR-0019-format-evenements-et-topics.md)
+- [ADR-0020 — Transactional Outbox par polling](adr/ADR-0020-transactional-outbox.md)
 
 ## Documents hors `docs/`
 

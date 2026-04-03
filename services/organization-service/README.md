@@ -26,8 +26,18 @@ Voir [le domaine](../../docs/02-domaines/organization/domaine.md) et
 | Consulter par identifiant | `GET /api/v1/organizations/{organizationId}` |
 | Consulter par code | `GET /api/v1/organizations/by-code/{code}` |
 
+**Événements** : la création écrit `OrganizationCreated` dans la table `outbox_events`, dans la même
+transaction. Un relais planifié le publie sur `agriflow.organization.organization-created`
+([ADR-0020](../../docs/adr/ADR-0020-transactional-outbox.md),
+contrat [organization-events.yaml](../../contracts/asyncapi/organization-events.yaml)).
+
+| Propriété | Défaut | Rôle |
+|---|---|---|
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9094` | Broker (Compose : `SPRING_KAFKA_BOOTSTRAP_SERVERS`) |
+| `OUTBOX_RELAY_ENABLED` | `true` | Active le relais |
+
 **Non implémenté** : `Membership`, invitations, modification, suspension via API, suppression,
-listage, Transactional Outbox, publication de l'événement `OrganizationCreated`.
+listage.
 
 ## Modèle
 

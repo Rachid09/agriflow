@@ -1,0 +1,64 @@
+asyncapi: 3.0.0
+info:
+  title: AgriFlow — événements Organization Management
+  version: 1.0.0
+  description: Événements publiés par organization-service. Enveloppe et nommage définis par ADR-0019.
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:9094
+    protocol: kafka
+
+channels:
+  organizationCreated:
+    address: agriflow.organization.organization-created
+    messages:
+      organizationCreated:
+        $ref: '#/components/messages/OrganizationCreated'
+
+operations:
+  publishOrganizationCreated:
+    action: send
+    channel:
+      $ref: '#/channels/organizationCreated'
+
+components:
+  messages:
+    OrganizationCreated:
+      name: OrganizationCreated
+      title: Organisation créée
+      headers:
+        type: object
+        properties:
+          eventType: { type: string, const: OrganizationCreated }
+      payload:
+        $ref: '#/components/schemas/OrganizationCreatedEnvelope'
+
+  schemas:
+    EnvelopeBase:
+      type: object
+      required: [eventId, eventType, schemaVersion, tenantId, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string }
+        schemaVersion: { type: integer, minimum: 1 }
+        tenantId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, maxLength: 64 }
+
+    OrganizationCreatedEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/EnvelopeBase'
+        - type: object
+          properties:
+            eventType: { const: OrganizationCreated }
+            schemaVersion: { const: 1 }
+            payload:
+              type: object
+              required: [organizationId, code, name, status]
+              properties:
+                organizationId: { type: string, format: uuid }
+                code: { type: string }
+                name: { type: string }
+                status: { type: string, enum: [ACTIVE, SUSPENDED] }

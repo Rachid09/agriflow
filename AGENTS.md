@@ -15,10 +15,15 @@ infrastructure locale Docker Compose (PostgreSQL, Keycloak, Kafka), une chaîne 
 
 **Première tranche verticale métier implémentée** dans `organization-service` : création et
 consultation d'organisations (`POST /api/v1/organizations`, `GET /{id}`, `GET /by-code/{code}`), avec
-migration Flyway, sécurité PLATFORM_ADMIN et 101 tests.
+migration Flyway, sécurité PLATFORM_ADMIN et 95 tests unitaires.
+
+**Socle événementiel implémenté** dans `organization-service` : Transactional Outbox (table
+`outbox_events`, relais planifié) et publication de `OrganizationCreated` sur Kafka
+([ADR-0019](docs/adr/ADR-0019-format-evenements-et-topics.md),
+[ADR-0020](docs/adr/ADR-0020-transactional-outbox.md)). Aucun consommateur n'existe encore.
 
 **Non implémenté** : `Membership`, invitations, modification, suspension via API, suppression,
-listage, Transactional Outbox, publication Kafka, contrat gRPC. `farm-service` et `crm-service`
+listage, consommateurs Kafka, contrat gRPC. `farm-service` et `crm-service`
 restent des squelettes techniques. `sales-service` et `notification-service` n'existent pas.
 
 Ne pas étendre ce périmètre sans demande explicite de l'utilisateur.

@@ -4,4 +4,9 @@ Contrats AsyncAPI décrivant les événements publiés sur Kafka.
 
 ## État actuel
 
-Aucun événement n'est publié. Les événements prévus sont listés dans [les conventions](../../docs/04-conventions/03-conventions-evenements.md).
+| Contrat | Producteur | Événements |
+|---|---|---|
+| [organization-events.yaml](organization-events.yaml) | organization-service | `OrganizationCreated` |
+
+Enveloppe et nommage : [ADR-0019](../../docs/adr/ADR-0019-format-evenements-et-topics.md). Les autres
+événements prévus sont listés dans [les conventions](../../docs/04-conventions/03-conventions-evenements.md).
