@@ -75,6 +75,9 @@ Voir [ADR-0001](../../adr/ADR-0001-strategie-multi-tenant.md).
 | `OrganizationCreated` | Création d'une organisation |
 | `MembershipCreated` | Une adhésion est créée (invitation acceptée) |
 | `OrganizationSuspended` | Suspension d'une organisation |
+| `OrganizationReactivated` | Réactivation d'une organisation |
+| `MembershipRolesChanged` | Modification des rôles métier d'un membre |
+| `MembershipRevoked` | Révocation d'une adhésion |
 
 Voir [04-conventions/03-conventions-evenements.md](../../04-conventions/03-conventions-evenements.md).
 
@@ -84,5 +87,4 @@ Voir [regles-metier.md](regles-metier.md).
 
 ## Décisions ouvertes
 
-- Q9. Granularité exacte des rôles métier (liste fermée vs. extensible par organisation) — à définir au
-  moment de l'implémentation.
+- ~~Q9~~ tranchée par [ADR-0021](../../adr/ADR-0021-adhesions-et-propagation-des-droits.md) : liste fermée.

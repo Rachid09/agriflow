@@ -13,6 +13,9 @@
 | RG-ORG-09 | Le code est **immuable** après la création : aucun endpoint de modification ne doit permettre de le changer. |
 | RG-ORG-10 | Le statut d'une organisation appartient à l'ensemble fermé {`ACTIVE`, `SUSPENDED`}. Toute organisation nouvellement créée reçoit le statut `ACTIVE`. |
 | RG-ORG-11 | Les seules transitions de statut autorisées sont `ACTIVE → SUSPENDED` et `SUSPENDED → ACTIVE`. |
+| RG-ORG-12 | Une organisation conserve toujours au moins un `Membership` actif portant le rôle `ORG_ADMIN` : le dernier administrateur ne peut être ni révoqué ni privé de ce rôle. |
+| RG-ORG-13 | Les rôles métier forment la liste fermée `ORG_ADMIN`, `FARM_MANAGER`, `SALES_MANAGER`, `MEMBER` ; un `Membership` porte au moins un rôle ([ADR-0021](../../adr/ADR-0021-adhesions-et-propagation-des-droits.md)). |
+| RG-ORG-14 | Une invitation est nominative (adresse e-mail), valable 7 jours, et ne peut être acceptée que par un utilisateur dont l'e-mail Keycloak correspond. Une seule invitation en attente par adresse et par organisation. |
 
 ## Précision sur le code (RG-ORG-07 à RG-ORG-09)
 

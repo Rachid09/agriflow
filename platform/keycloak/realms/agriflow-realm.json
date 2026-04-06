@@ -76,6 +76,8 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
       "defaultClientScopes": [
+        "profile",
+        "email",
         "agriflow-api-audience"
       ]
     }

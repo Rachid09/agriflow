@@ -89,6 +89,24 @@ public final class Organization {
     }
 
     /** Indique si l'organisation peut effectuer des operations metier (RG-ORG-02). */
+    /** RG-ORG-11 : ACTIVE → SUSPENDED uniquement. */
+    public void suspend(Clock clock) {
+        transitionTo(OrganizationStatus.SUSPENDED, clock);
+    }
+
+    /** RG-ORG-11 : SUSPENDED → ACTIVE uniquement. */
+    public void reactivate(Clock clock) {
+        transitionTo(OrganizationStatus.ACTIVE, clock);
+    }
+
+    private void transitionTo(OrganizationStatus target, Clock clock) {
+        if (!status.canTransitionTo(target)) {
+            throw new InvalidStatusTransitionException(status, target);
+        }
+        this.status = target;
+        this.updatedAt = Instant.now(clock);
+    }
+
     public boolean isActive() {
         return status == OrganizationStatus.ACTIVE;
     }

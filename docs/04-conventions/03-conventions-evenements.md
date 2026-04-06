@@ -30,13 +30,18 @@ Enveloppe JSON, nommage `agriflow.<contexte>.<evenement>` : voir
 
 ## Catalogue des événements du MVP
 
-Implémenté : `OrganizationCreated` (publication). Les autres événements restent à implémenter.
+Publiés : `OrganizationCreated`, `OrganizationSuspended`, `OrganizationReactivated`, `MembershipCreated`,
+`MembershipRolesChanged`, `MembershipRevoked`. Les trois derniers ajouts sont justifiés par
+[ADR-0021](../adr/ADR-0021-adhesions-et-propagation-des-droits.md).
 
 | Événement | Producteur | Consommateurs envisagés |
 |---|---|---|
 | `OrganizationCreated` | organization-service | farm-service, crm-service, sales-service, notification-service |
 | `MembershipCreated` | organization-service | notification-service, projections locales éventuelles |
 | `OrganizationSuspended` | organization-service | farm-service, crm-service, sales-service |
+| `OrganizationReactivated` | organization-service | farm-service, crm-service, sales-service |
+| `MembershipRolesChanged` | organization-service | farm-service, crm-service, sales-service (projections) |
+| `MembershipRevoked` | organization-service | farm-service, crm-service, sales-service (projections) |
 | `PlotCreated` | farm-service | — (interne / futur reporting) |
 | `CropCycleStarted` | farm-service | — (interne / futur reporting) |
 | `HarvestRecorded` | farm-service | sales-service (projection de disponibilité) |

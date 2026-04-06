@@ -59,6 +59,9 @@ class OrganizationControllerTest {
     private CreateOrganizationUseCase createOrganization;
 
     @MockitoBean
+    private ma.agriflow.organization.application.ManageOrganizationStatusUseCase manageStatus;
+
+    @MockitoBean
     private GetOrganizationUseCase getOrganization;
 
     private static Organization sampleOrganization() {

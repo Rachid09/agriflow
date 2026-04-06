@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: AgriFlow — événements Organization Management
-  version: 1.0.0
+  version: 1.1.0
   description: Événements publiés par organization-service. Enveloppe et nommage définis par ADR-0019.
 defaultContentType: application/json
 
@@ -16,12 +16,57 @@ channels:
     messages:
       organizationCreated:
         $ref: '#/components/messages/OrganizationCreated'
+  organizationSuspended:
+    address: agriflow.organization.organization-suspended
+    messages:
+      organizationSuspended:
+        $ref: '#/components/messages/OrganizationSuspended'
+  organizationReactivated:
+    address: agriflow.organization.organization-reactivated
+    messages:
+      organizationReactivated:
+        $ref: '#/components/messages/OrganizationReactivated'
+  membershipCreated:
+    address: agriflow.organization.membership-created
+    messages:
+      membershipCreated:
+        $ref: '#/components/messages/MembershipCreated'
+  membershipRolesChanged:
+    address: agriflow.organization.membership-roles-changed
+    messages:
+      membershipRolesChanged:
+        $ref: '#/components/messages/MembershipRolesChanged'
+  membershipRevoked:
+    address: agriflow.organization.membership-revoked
+    messages:
+      membershipRevoked:
+        $ref: '#/components/messages/MembershipRevoked'
 
 operations:
   publishOrganizationCreated:
     action: send
     channel:
       $ref: '#/channels/organizationCreated'
+  publishOrganizationSuspended:
+    action: send
+    channel:
+      $ref: '#/channels/organizationSuspended'
+  publishOrganizationReactivated:
+    action: send
+    channel:
+      $ref: '#/channels/organizationReactivated'
+  publishMembershipCreated:
+    action: send
+    channel:
+      $ref: '#/channels/membershipCreated'
+  publishMembershipRolesChanged:
+    action: send
+    channel:
+      $ref: '#/channels/membershipRolesChanged'
+  publishMembershipRevoked:
+    action: send
+    channel:
+      $ref: '#/channels/membershipRevoked'
 
 components:
   messages:
@@ -34,6 +79,62 @@ components:
           eventType: { type: string, const: OrganizationCreated }
       payload:
         $ref: '#/components/schemas/OrganizationCreatedEnvelope'
+
+    OrganizationSuspended:
+      name: OrganizationSuspended
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: OrganizationSuspended }
+              schemaVersion: { const: 1 }
+              payload:
+                $ref: '#/components/schemas/OrganizationStatusPayload'
+    OrganizationReactivated:
+      name: OrganizationReactivated
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: OrganizationReactivated }
+              schemaVersion: { const: 1 }
+              payload:
+                $ref: '#/components/schemas/OrganizationStatusPayload'
+    MembershipCreated:
+      name: MembershipCreated
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: MembershipCreated }
+              schemaVersion: { const: 1 }
+              payload:
+                $ref: '#/components/schemas/MembershipPayload'
+    MembershipRolesChanged:
+      name: MembershipRolesChanged
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: MembershipRolesChanged }
+              schemaVersion: { const: 1 }
+              payload:
+                $ref: '#/components/schemas/MembershipPayload'
+    MembershipRevoked:
+      name: MembershipRevoked
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: MembershipRevoked }
+              schemaVersion: { const: 1 }
+              payload:
+                $ref: '#/components/schemas/MembershipRevokedPayload'
 
   schemas:
     EnvelopeBase:
@@ -62,3 +163,30 @@ components:
                 code: { type: string }
                 name: { type: string }
                 status: { type: string, enum: [ACTIVE, SUSPENDED] }
+
+    OrganizationStatusPayload:
+      type: object
+      required: [organizationId, status]
+      properties:
+        organizationId: { type: string, format: uuid }
+        status: { type: string, enum: [ACTIVE, SUSPENDED] }
+
+    MembershipPayload:
+      type: object
+      required: [membershipId, organizationId, userId, roles]
+      properties:
+        membershipId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        userId: { type: string, description: "sub Keycloak" }
+        roles:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [ORG_ADMIN, FARM_MANAGER, SALES_MANAGER, MEMBER] }
+
+    MembershipRevokedPayload:
+      type: object
+      required: [membershipId, organizationId, userId]
+      properties:
+        membershipId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        userId: { type: string }

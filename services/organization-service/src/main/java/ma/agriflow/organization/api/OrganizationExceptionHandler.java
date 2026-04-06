@@ -2,9 +2,14 @@ package ma.agriflow.organization.api;
 
 import java.util.List;
 import ma.agriflow.organization.application.exception.OrganizationNotFoundException;
+import ma.agriflow.organization.application.exception.OrganizationSuspendedException;
+import ma.agriflow.organization.application.exception.ResourceNotFoundException;
+import ma.agriflow.organization.application.security.OrganizationAccessDeniedException;
 import ma.agriflow.organization.domain.InvalidOrganizationCodeException;
 import ma.agriflow.organization.domain.InvalidOrganizationNameException;
+import ma.agriflow.organization.domain.InvalidStatusTransitionException;
 import ma.agriflow.organization.domain.OrganizationCodeAlreadyUsedException;
+import ma.agriflow.organization.domain.membership.MembershipRuleViolationException;
 import ma.agriflow.organization.technical.CorrelationIdFilter;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
@@ -61,6 +66,66 @@ public class OrganizationExceptionHandler {
      * <p>Tous les champs fautifs sont rapportes en une seule reponse, plutot que de contraindre le
      * client a corriger une erreur a la fois.
      */
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    ProblemDetail handleTransition(InvalidStatusTransitionException exception) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "Transition de statut interdite",
+                exception,
+                ProblemType.INVALID_STATUS_TRANSITION,
+                ErrorCode.INVALID_STATUS_TRANSITION);
+    }
+
+    @ExceptionHandler(OrganizationSuspendedException.class)
+    ProblemDetail handleSuspended(OrganizationSuspendedException exception) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "Organisation suspendue",
+                exception,
+                ProblemType.ORGANIZATION_SUSPENDED,
+                ErrorCode.ORGANIZATION_SUSPENDED);
+    }
+
+    @ExceptionHandler(OrganizationAccessDeniedException.class)
+    ProblemDetail handleAccessDenied(OrganizationAccessDeniedException exception) {
+        return problem(
+                HttpStatus.FORBIDDEN,
+                "Acces refuse",
+                exception,
+                ProblemType.ORGANIZATION_ACCESS_DENIED,
+                ErrorCode.ORGANIZATION_ACCESS_DENIED);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ProblemDetail handleResourceNotFound(ResourceNotFoundException exception) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                "Ressource introuvable",
+                exception,
+                ProblemType.RESOURCE_NOT_FOUND,
+                ErrorCode.RESOURCE_NOT_FOUND);
+    }
+
+    @ExceptionHandler(MembershipRuleViolationException.class)
+    ProblemDetail handleMembershipRule(MembershipRuleViolationException exception) {
+        return problem(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "Regle metier non respectee",
+                exception,
+                ProblemType.MEMBERSHIP_RULE_VIOLATION,
+                ErrorCode.MEMBERSHIP_RULE_VIOLATION);
+    }
+
+    private ProblemDetail problem(
+            HttpStatus status, String title, RuntimeException exception, java.net.URI type, String errorCode) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
+        problem.setTitle(title);
+        problem.setType(type);
+        problem.setProperty("errorCode", errorCode);
+        addCorrelationId(problem);
+        return problem;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail handleValidation(MethodArgumentNotValidException exception) {
         List<FieldError> errors = exception.getBindingResult().getFieldErrors().stream()

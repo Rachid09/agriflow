@@ -22,8 +22,12 @@ migration Flyway, sécurité PLATFORM_ADMIN et 95 tests unitaires.
 ([ADR-0019](docs/adr/ADR-0019-format-evenements-et-topics.md),
 [ADR-0020](docs/adr/ADR-0020-transactional-outbox.md)). Aucun consommateur n'existe encore.
 
-**Non implémenté** : `Membership`, invitations, modification, suspension via API, suppression,
-listage, consommateurs Kafka, contrat gRPC. `farm-service` et `crm-service`
+**Phase 2 implémentée** : `Membership`, invitations, rôles métier, suspension/réactivation, et leurs
+événements ([ADR-0021](docs/adr/ADR-0021-adhesions-et-propagation-des-droits.md)). Nouveau code non
+couvert par des tests à ce stade, à la demande de l'utilisateur.
+
+**Non implémenté** : modification et suppression d'organisation, consommateurs Kafka, projections
+locales dans les autres services, contrat gRPC. `farm-service` et `crm-service`
 restent des squelettes techniques. `sales-service` et `notification-service` n'existent pas.
 
 Ne pas étendre ce périmètre sans demande explicite de l'utilisateur.

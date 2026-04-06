@@ -16,6 +16,7 @@ import ma.agriflow.organization.api.dto.OrganizationResponse;
 import ma.agriflow.organization.application.CreateOrganizationCommand;
 import ma.agriflow.organization.application.CreateOrganizationUseCase;
 import ma.agriflow.organization.application.GetOrganizationUseCase;
+import ma.agriflow.organization.application.ManageOrganizationStatusUseCase;
 import ma.agriflow.organization.domain.Organization;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,11 +45,37 @@ public class OrganizationController {
 
     private final CreateOrganizationUseCase createOrganization;
     private final GetOrganizationUseCase getOrganization;
+    private final ManageOrganizationStatusUseCase manageStatus;
 
     public OrganizationController(
-            CreateOrganizationUseCase createOrganization, GetOrganizationUseCase getOrganization) {
+            CreateOrganizationUseCase createOrganization,
+            GetOrganizationUseCase getOrganization,
+            ManageOrganizationStatusUseCase manageStatus) {
         this.createOrganization = createOrganization;
         this.getOrganization = getOrganization;
+        this.manageStatus = manageStatus;
+    }
+
+    @PostMapping("/{organizationId}/suspend")
+    @Operation(summary = "Suspendre une organisation (RG-ORG-06, RG-ORG-11). Publie OrganizationSuspended.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Organisation suspendue"),
+        @ApiResponse(responseCode = "404", description = "Organisation introuvable", content = @Content),
+        @ApiResponse(responseCode = "409", description = "Transition interdite", content = @Content)
+    })
+    public OrganizationResponse suspend(@PathVariable UUID organizationId) {
+        return OrganizationResponse.from(manageStatus.suspend(organizationId));
+    }
+
+    @PostMapping("/{organizationId}/reactivate")
+    @Operation(summary = "Reactiver une organisation suspendue. Publie OrganizationReactivated.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Organisation reactivee"),
+        @ApiResponse(responseCode = "404", description = "Organisation introuvable", content = @Content),
+        @ApiResponse(responseCode = "409", description = "Transition interdite", content = @Content)
+    })
+    public OrganizationResponse reactivate(@PathVariable UUID organizationId) {
+        return OrganizationResponse.from(manageStatus.reactivate(organizationId));
     }
 
     @PostMapping

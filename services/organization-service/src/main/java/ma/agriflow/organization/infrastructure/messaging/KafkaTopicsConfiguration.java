@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
+import org.springframework.kafka.core.KafkaAdmin;
 
 /**
  * Declaration explicite des topics produits par ce service (ADR-0017, ADR-0019).
@@ -15,12 +16,14 @@ import org.springframework.kafka.config.TopicBuilder;
 public class KafkaTopicsConfiguration {
 
     @Bean
-    NewTopic organizationCreatedTopic(
+    KafkaAdmin.NewTopics organizationTopics(
             @Value("${agriflow.kafka.topics.partitions:3}") int partitions,
             @Value("${agriflow.kafka.topics.replicas:1}") short replicas) {
-        return TopicBuilder.name(OrganizationTopics.ORGANIZATION_CREATED)
-                .partitions(partitions)
-                .replicas(replicas)
-                .build();
+        return new KafkaAdmin.NewTopics(OrganizationTopics.all().stream()
+                .map(topic -> TopicBuilder.name(topic)
+                        .partitions(partitions)
+                        .replicas(replicas)
+                        .build())
+                .toArray(NewTopic[]::new));
     }
 }

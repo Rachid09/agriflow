@@ -10,8 +10,24 @@ import java.util.Map;
 public final class OrganizationTopics {
 
     public static final String ORGANIZATION_CREATED = "agriflow.organization.organization-created";
+    public static final String ORGANIZATION_SUSPENDED = "agriflow.organization.organization-suspended";
+    public static final String ORGANIZATION_REACTIVATED = "agriflow.organization.organization-reactivated";
+    public static final String MEMBERSHIP_CREATED = "agriflow.organization.membership-created";
+    public static final String MEMBERSHIP_ROLES_CHANGED = "agriflow.organization.membership-roles-changed";
+    public static final String MEMBERSHIP_REVOKED = "agriflow.organization.membership-revoked";
 
-    private static final Map<String, String> TOPIC_BY_EVENT_TYPE = Map.of("OrganizationCreated", ORGANIZATION_CREATED);
+    private static final Map<String, String> TOPIC_BY_EVENT_TYPE = Map.of(
+            "OrganizationCreated", ORGANIZATION_CREATED,
+            "OrganizationSuspended", ORGANIZATION_SUSPENDED,
+            "OrganizationReactivated", ORGANIZATION_REACTIVATED,
+            "MembershipCreated", MEMBERSHIP_CREATED,
+            "MembershipRolesChanged", MEMBERSHIP_ROLES_CHANGED,
+            "MembershipRevoked", MEMBERSHIP_REVOKED);
+
+    /** Tous les topics publies, pour leur declaration au demarrage. */
+    public static java.util.Collection<String> all() {
+        return TOPIC_BY_EVENT_TYPE.values();
+    }
 
     private OrganizationTopics() {}
 

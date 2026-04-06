@@ -25,6 +25,12 @@ Voir [le domaine](../../docs/02-domaines/organization/domaine.md) et
 | Créer une organisation | `POST /api/v1/organizations` |
 | Consulter par identifiant | `GET /api/v1/organizations/{organizationId}` |
 | Consulter par code | `GET /api/v1/organizations/by-code/{code}` |
+| Suspendre / réactiver (PLATFORM_ADMIN) | `POST /api/v1/organizations/{id}/suspend`, `/reactivate` |
+| Inviter, lister, révoquer une invitation (ORG_ADMIN) | `POST`/`GET /api/v1/organizations/{id}/invitations`, `POST …/invitations/{invId}/revoke` |
+| Accepter une invitation (utilisateur connecté) | `POST /api/v1/invitations/accept` |
+| Lister les membres (membre) | `GET /api/v1/organizations/{id}/memberships` |
+| Modifier les rôles, révoquer (ORG_ADMIN) | `PUT …/memberships/{mId}/roles`, `POST …/memberships/{mId}/revoke` |
+| Mes organisations | `GET /api/v1/memberships/me` |
 
 **Événements** : la création écrit `OrganizationCreated` dans la table `outbox_events`, dans la même
 transaction. Un relais planifié le publie sur `agriflow.organization.organization-created`
@@ -36,8 +42,7 @@ contrat [organization-events.yaml](../../contracts/asyncapi/organization-events.
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9094` | Broker (Compose : `SPRING_KAFKA_BOOTSTRAP_SERVERS`) |
 | `OUTBOX_RELAY_ENABLED` | `true` | Active le relais |
 
-**Non implémenté** : `Membership`, invitations, modification, suspension via API, suppression,
-listage.
+**Non implémenté** : modification du nom, suppression, listage des organisations.
 
 ## Modèle
 

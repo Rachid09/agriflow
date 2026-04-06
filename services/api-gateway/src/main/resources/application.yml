@@ -18,7 +18,7 @@ spring:
             - id: organization-service
               uri: ${ORGANIZATION_SERVICE_URI:http://localhost:8081}
               predicates:
-                - Path=/api/v1/organizations/**,/api/v1/memberships/**
+                - Path=/api/v1/organizations/**,/api/v1/memberships/**,/api/v1/invitations/**
             - id: farm-service
               uri: ${FARM_SERVICE_URI:http://localhost:8082}
               predicates:

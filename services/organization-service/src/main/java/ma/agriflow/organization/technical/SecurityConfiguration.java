@@ -46,6 +46,14 @@ public class SecurityConfiguration {
                         // l'administrateur plateforme dans cette iteration. L'acces d'un
                         // utilisateur aux organisations dont il est membre sera traite
                         // avec Membership.
+                        // Adhesions et invitations : controle metier par adhesion, dans les
+                        // cas d'utilisation (ADR-0004, ADR-0021).
+                        .requestMatchers(
+                                "/api/v1/organizations/*/invitations/**", "/api/v1/organizations/*/memberships/**")
+                        .authenticated()
+                        .requestMatchers("/api/v1/memberships/**", "/api/v1/invitations/**")
+                        .authenticated()
+                        // Creation, consultation, suspension, reactivation : PLATFORM_ADMIN (RG-ORG-06).
                         .requestMatchers("/api/v1/organizations/**")
                         .hasRole(PLATFORM_ADMIN_ROLE)
                         .anyRequest()

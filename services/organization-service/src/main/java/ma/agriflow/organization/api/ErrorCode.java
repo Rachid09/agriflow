@@ -14,6 +14,11 @@ public final class ErrorCode {
     public static final String ORGANIZATION_NOT_FOUND = "ORGANIZATION_NOT_FOUND";
     public static final String ORGANIZATION_CODE_ALREADY_USED = "ORGANIZATION_CODE_ALREADY_USED";
     public static final String TECHNICAL_ERROR = "TECHNICAL_ERROR";
+    public static final String INVALID_STATUS_TRANSITION = "INVALID_STATUS_TRANSITION";
+    public static final String ORGANIZATION_SUSPENDED = "ORGANIZATION_SUSPENDED";
+    public static final String ORGANIZATION_ACCESS_DENIED = "ORGANIZATION_ACCESS_DENIED";
+    public static final String RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND";
+    public static final String MEMBERSHIP_RULE_VIOLATION = "MEMBERSHIP_RULE_VIOLATION";
 
     private ErrorCode() {}
 }

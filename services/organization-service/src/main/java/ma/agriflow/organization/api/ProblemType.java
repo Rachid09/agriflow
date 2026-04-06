@@ -20,6 +20,11 @@ public final class ProblemType {
     public static final URI ORGANIZATION_NOT_FOUND = URI.create(PREFIX + "organization-not-found");
     public static final URI ORGANIZATION_CODE_ALREADY_USED = URI.create(PREFIX + "organization-code-already-used");
     public static final URI TECHNICAL_ERROR = URI.create(PREFIX + "technical-error");
+    public static final URI INVALID_STATUS_TRANSITION = URI.create(PREFIX + "invalid-status-transition");
+    public static final URI ORGANIZATION_SUSPENDED = URI.create(PREFIX + "organization-suspended");
+    public static final URI ORGANIZATION_ACCESS_DENIED = URI.create(PREFIX + "organization-access-denied");
+    public static final URI RESOURCE_NOT_FOUND = URI.create(PREFIX + "resource-not-found");
+    public static final URI MEMBERSHIP_RULE_VIOLATION = URI.create(PREFIX + "membership-rule-violation");
 
     private ProblemType() {}
 }
