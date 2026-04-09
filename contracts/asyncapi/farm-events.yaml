@@ -1,0 +1,96 @@
+asyncapi: 3.0.0
+info:
+  title: AgriFlow — événements Farm Management
+  version: 1.0.0
+  description: Événements publiés par farm-service. Enveloppe et nommage définis par ADR-0019.
+defaultContentType: application/json
+
+channels:
+  plotCreated:
+    address: agriflow.farm.plot-created
+    messages:
+      plotCreated: { $ref: '#/components/messages/PlotCreated' }
+  cropCycleStarted:
+    address: agriflow.farm.crop-cycle-started
+    messages:
+      cropCycleStarted: { $ref: '#/components/messages/CropCycleStarted' }
+  harvestRecorded:
+    address: agriflow.farm.harvest-recorded
+    messages:
+      harvestRecorded: { $ref: '#/components/messages/HarvestRecorded' }
+
+operations:
+  publishPlotCreated:
+    action: send
+    channel: { $ref: '#/channels/plotCreated' }
+  publishCropCycleStarted:
+    action: send
+    channel: { $ref: '#/channels/cropCycleStarted' }
+  publishHarvestRecorded:
+    action: send
+    channel: { $ref: '#/channels/harvestRecorded' }
+
+components:
+  messages:
+    PlotCreated:
+      name: PlotCreated
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: PlotCreated }
+              payload:
+                type: object
+                required: [plotId, name, areaHectares]
+                properties:
+                  plotId: { type: string, format: uuid }
+                  name: { type: string }
+                  areaHectares: { type: number, exclusiveMinimum: 0 }
+    CropCycleStarted:
+      name: CropCycleStarted
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: CropCycleStarted }
+              payload:
+                type: object
+                required: [cropCycleId, plotId, crop, startDate]
+                properties:
+                  cropCycleId: { type: string, format: uuid }
+                  plotId: { type: string, format: uuid }
+                  crop: { type: string }
+                  startDate: { type: string, format: date }
+    HarvestRecorded:
+      name: HarvestRecorded
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: HarvestRecorded }
+              payload:
+                type: object
+                required: [harvestId, cropCycleId, plotId, crop, harvestDate, quantityKg, availableKg]
+                properties:
+                  harvestId: { type: string, format: uuid }
+                  cropCycleId: { type: string, format: uuid }
+                  plotId: { type: string, format: uuid }
+                  crop: { type: string }
+                  harvestDate: { type: string, format: date }
+                  quantityKg: { type: number, exclusiveMinimum: 0 }
+                  availableKg: { type: number, minimum: 0 }
+
+  schemas:
+    EnvelopeBase:
+      type: object
+      required: [eventId, eventType, schemaVersion, tenantId, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string }
+        schemaVersion: { type: integer, const: 1 }
+        tenantId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, maxLength: 64 }

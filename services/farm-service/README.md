@@ -15,14 +15,22 @@ Parcelles, cycles de culture, récoltes, vérification et réservation de quanti
 Voir [le domaine](../../docs/02-domaines/farm-management/domaine.md)
 et [les règles métier](../../docs/02-domaines/farm-management/regles-metier.md).
 
-## État : squelette technique
+## État : implémenté (phase 3)
 
-**Aucune fonctionnalité métier n'est implémentée.** Ce service contient uniquement le socle technique :
-démarrage Spring Boot, endpoints de santé, validation locale des JWT, correlation ID, gestion des
-erreurs techniques, journalisation structurée.
+Toute requête métier porte l'en-tête `X-Tenant-Id`, vérifié contre la projection locale des adhésions
+([ADR-0022](../../docs/adr/ADR-0022-tenant-courant-et-consommateurs.md)). Écriture : rôles `ORG_ADMIN`
+ou `FARM_MANAGER`, organisation active (RG-FARM-05).
 
-Il n'existe aucune entité, aucune migration métier, aucun endpoint REST métier, aucun producteur ou
-consommateur Kafka.
+| Fonctionnalité | Endpoint | Événement |
+|---|---|---|
+| Créer / lister / consulter une parcelle | `POST`, `GET /api/v1/plots`, `GET /api/v1/plots/{id}` | `PlotCreated` |
+| Démarrer / lister / consulter / clore un cycle | `POST`, `GET /api/v1/crop-cycles[?plotId=]`, `GET /{id}`, `POST /{id}/close` | `CropCycleStarted` |
+| Enregistrer / lister / consulter une récolte | `POST`, `GET /api/v1/harvests[?available=true]`, `GET /{id}` | `HarvestRecorded` |
+
+**Consomme** les 6 événements d'`organization-service` pour alimenter les projections `tenants` et
+`tenant_members` (consommateur idempotent, retry avec backoff, DLT `<topic>.dlt`).
+
+**Non implémenté** : réservation de quantité (gRPC, phase 5).
 
 ## Commandes
 

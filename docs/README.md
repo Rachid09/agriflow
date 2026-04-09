@@ -117,6 +117,7 @@ Index de la documentation du projet. Tout est rédigé en français
 - [ADR-0019 — Format des événements et nommage des topics](adr/ADR-0019-format-evenements-et-topics.md)
 - [ADR-0020 — Transactional Outbox par polling](adr/ADR-0020-transactional-outbox.md)
 - [ADR-0021 — Adhésions et propagation des droits](adr/ADR-0021-adhesions-et-propagation-des-droits.md)
+- [ADR-0022 — Tenant courant et fiabilité des consommateurs](adr/ADR-0022-tenant-courant-et-consommateurs.md)
 
 ## Documents hors `docs/`
 
