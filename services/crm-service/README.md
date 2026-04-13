@@ -15,14 +15,20 @@ Prospects, conversion en client, fiches client.
 Voir [le domaine](../../docs/02-domaines/crm/domaine.md)
 et [les règles métier](../../docs/02-domaines/crm/regles-metier.md).
 
-## État : squelette technique
+## État : implémenté (phase 4)
 
-**Aucune fonctionnalité métier n'est implémentée.** Ce service contient uniquement le socle technique :
-démarrage Spring Boot, endpoints de santé, validation locale des JWT, correlation ID, gestion des
-erreurs techniques, journalisation structurée.
+Toute requête métier porte `X-Tenant-Id`, vérifié contre la projection des adhésions
+([ADR-0022](../../docs/adr/ADR-0022-tenant-courant-et-consommateurs.md)). Écriture : `ORG_ADMIN` ou
+`SALES_MANAGER`, organisation active (RG-CRM-03).
 
-Il n'existe aucune entité, aucune migration métier, aucun endpoint REST métier, aucun producteur ou
-consommateur Kafka.
+| Fonctionnalité | Endpoint | Événement |
+|---|---|---|
+| Créer / lister / consulter un prospect | `POST`, `GET /api/v1/leads[?status=]`, `GET /{id}` | — |
+| Qualifier / marquer perdu | `POST /api/v1/leads/{id}/qualify`, `/lose` | — |
+| Convertir en client (RG-CRM-01) | `POST /api/v1/leads/{id}/convert` | `LeadConverted`, `CustomerCreated` |
+| Créer / lister / consulter un client | `POST`, `GET /api/v1/customers`, `GET /{id}` | `CustomerCreated` |
+
+**Consomme** les 6 événements d'`organization-service` (projections, consommateur idempotent, retry, DLT).
 
 ## Commandes
 

@@ -43,7 +43,6 @@ Voir [regles-metier.md](regles-metier.md).
 
 ## Décisions ouvertes
 
-- Q12. Un client peut-il être créé sans passer par un prospect (création directe), ou la conversion de
-  prospect est-elle le seul chemin dans le MVP ? Le parcours de référence (voir
-  [03-parcours-metier](../../03-parcours-metier/01-organisation-a-commande-confirmee.md)) suppose la
-  conversion de prospect, sans exclure formellement la création directe.
+- ~~Q12~~ **Tranchée** : les deux chemins sont autorisés. La conversion d'un prospect reste le parcours de
+  référence ; la création directe couvre les clients déjà connus. Dans les deux cas, `CustomerCreated`
+  est publié ; `LeadConverted` ne l'est que lors d'une conversion.

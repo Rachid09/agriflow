@@ -31,9 +31,12 @@ tenant (`X-Tenant-Id` vérifié contre la projection des adhésions), outbox (`P
 `CropCycleStarted`, `HarvestRecorded`) et consommateur idempotent avec retry et DLT
 ([ADR-0022](docs/adr/ADR-0022-tenant-courant-et-consommateurs.md)). Sans tests dédiés à ce stade.
 
+**Phase 4 implémentée** dans `crm-service` : prospects (création, qualification, perte, conversion),
+clients (conversion ou création directe, Q12), même filtrage par tenant et mêmes consommateurs que
+`farm-service`, outbox (`LeadConverted`, `CustomerCreated`). Sans tests dédiés à ce stade.
+
 **Non implémenté** : modification et suppression d'organisation, réservation de récolte (gRPC),
-`crm-service` métier, `sales-service`, `notification-service`. `crm-service`
-reste un squelette technique. `sales-service` et `notification-service` n'existent pas.
+`sales-service`, `notification-service`. `sales-service` et `notification-service` n'existent pas.
 
 Ne pas étendre ce périmètre sans demande explicite de l'utilisateur.
 

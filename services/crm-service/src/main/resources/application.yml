@@ -46,11 +46,52 @@ spring:
           # Validation LOCALE de la signature via le JWKS de Keycloak (ADR-0004).
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/agriflow}
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+    consumer:
+      group-id: crm-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+      # Un topic encore absent (producteur pas encore demarre) n'empeche pas le demarrage.
+      missing-topics-fatal: false
+    admin:
+      fail-fast: false
+
   threads:
     virtual:
       # Threads virtuels (Java 21) : simplifient la gestion de la concurrence
       # pour un service majoritairement bloquant sur des appels I/O.
       enabled: true
+
+agriflow:
+  outbox:
+    relay:
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
+      poll-interval-ms: 1000
+      batch-size: 100
+      send-timeout-ms: 5000
+    retention: P7D
+  kafka:
+    topics:
+      partitions: 3
+      replicas: 1
+    consumer:
+      # Retry avec backoff exponentiel avant envoi en .dlt (ADR-0022).
+      max-retries: 4
+      initial-interval-ms: 1000
+      multiplier: 2.0
 
 server:
   port: ${SERVER_PORT:8083}
@@ -114,3 +155,10 @@ spring:
       ddl-auto: none
   flyway:
     enabled: false
+  kafka:
+    listener:
+      auto-startup: false
+agriflow:
+  outbox:
+    relay:
+      enabled: false

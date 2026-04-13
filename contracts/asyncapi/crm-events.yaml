@@ -1,0 +1,72 @@
+asyncapi: 3.0.0
+info:
+  title: AgriFlow — événements Customer Relationship Management
+  version: 1.0.0
+  description: Événements publiés par crm-service. Enveloppe et nommage définis par ADR-0019.
+defaultContentType: application/json
+
+channels:
+  leadConverted:
+    address: agriflow.crm.lead-converted
+    messages:
+      leadConverted: { $ref: '#/components/messages/LeadConverted' }
+  customerCreated:
+    address: agriflow.crm.customer-created
+    messages:
+      customerCreated: { $ref: '#/components/messages/CustomerCreated' }
+
+operations:
+  publishLeadConverted:
+    action: send
+    channel: { $ref: '#/channels/leadConverted' }
+  publishCustomerCreated:
+    action: send
+    channel: { $ref: '#/channels/customerCreated' }
+
+components:
+  messages:
+    LeadConverted:
+      name: LeadConverted
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: LeadConverted }
+              payload:
+                type: object
+                required: [leadId, customerId, leadName]
+                properties:
+                  leadId: { type: string, format: uuid }
+                  customerId: { type: string, format: uuid }
+                  leadName: { type: string }
+    CustomerCreated:
+      name: CustomerCreated
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EnvelopeBase'
+          - type: object
+            properties:
+              eventType: { const: CustomerCreated }
+              payload:
+                type: object
+                required: [customerId, name]
+                properties:
+                  customerId: { type: string, format: uuid }
+                  name: { type: string }
+                  email: { type: [string, 'null'] }
+                  phone: { type: [string, 'null'] }
+                  city: { type: [string, 'null'] }
+                  leadId: { type: [string, 'null'], format: uuid, description: "renseigné si issu d'une conversion" }
+
+  schemas:
+    EnvelopeBase:
+      type: object
+      required: [eventId, eventType, schemaVersion, tenantId, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string }
+        schemaVersion: { type: integer, const: 1 }
+        tenantId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, maxLength: 64 }

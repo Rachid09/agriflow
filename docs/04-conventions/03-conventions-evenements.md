@@ -31,7 +31,7 @@ Enveloppe JSON, nommage `agriflow.<contexte>.<evenement>` : voir
 ## Catalogue des événements du MVP
 
 Publiés : `OrganizationCreated`, `OrganizationSuspended`, `OrganizationReactivated`, `MembershipCreated`,
-`MembershipRolesChanged`, `MembershipRevoked`, `PlotCreated`, `CropCycleStarted`, `HarvestRecorded`.
+`MembershipRolesChanged`, `MembershipRevoked`, `PlotCreated`, `CropCycleStarted`, `HarvestRecorded`, `LeadConverted`, `CustomerCreated`.
 Consommation (projections, idempotence, retry, DLT) : [ADR-0022](../adr/ADR-0022-tenant-courant-et-consommateurs.md). Les trois derniers ajouts sont justifiés par
 [ADR-0021](../adr/ADR-0021-adhesions-et-propagation-des-droits.md).
 
