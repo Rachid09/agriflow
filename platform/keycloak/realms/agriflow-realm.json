@@ -46,9 +46,6 @@
         "http://localhost:5173"
       ],
       "defaultClientScopes": [
-        "profile",
-        "email",
-        "roles",
         "agriflow-api-audience"
       ]
     },
@@ -76,8 +73,6 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
       "defaultClientScopes": [
-        "profile",
-        "email",
         "agriflow-api-audience"
       ]
     }
@@ -85,7 +80,7 @@
   "clientScopes": [
     {
       "name": "agriflow-api-audience",
-      "description": "Ajoute l'audience agriflow-api et les roles de realm aux jetons d'acces. Le mapper de roles est declare explicitement : un realm importe ne dispose pas des client scopes standards de Keycloak.",
+      "description": "Ajoute l'audience agriflow-api, l'identifiant (sub), l'email et les roles de realm aux jetons d'acces. Les mappers sont declares explicitement : un realm importe ne dispose pas des client scopes standards de Keycloak (basic, profile, email).",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "false",
@@ -115,6 +110,44 @@
             "access.token.claim": "true",
             "id.token.claim": "false",
             "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "email",
+            "claim.name": "email",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         }
       ]

@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 import ma.agriflow.organization.domain.membership.InvitationStatus;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "invitations")
@@ -26,7 +28,9 @@ public class InvitationEntity {
     @Column(nullable = false, updatable = false, length = 200)
     private String roles;
 
-    @Column(name = "token_hash", nullable = false, updatable = false, length = 64, columnDefinition = "CHAR(64)")
+    // Colonne CHAR(64) (V3) : le type JDBC doit etre CHAR pour la validation du schema.
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "token_hash", nullable = false, updatable = false, length = 64)
     private String tokenHash;
 
     @Enumerated(EnumType.STRING)

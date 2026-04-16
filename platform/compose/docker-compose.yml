@@ -38,10 +38,12 @@ x-env-jvm: &env-jvm
   # localhost:8180 (KC_HOSTNAME), c'est cette valeur qui figure dans les jetons,
   # y compris pour les appels internes entre conteneurs.
   # L'issuer doit correspondre EXACTEMENT au champ `iss` des jetons emis par
-  # Keycloak. `host.docker.internal` est joignable a la fois depuis les
-  # conteneurs et depuis la machine hote, ce que `localhost` ne permet pas :
-  # dans un conteneur, `localhost` designe toujours le conteneur lui-meme.
-  KEYCLOAK_ISSUER_URI: http://host.docker.internal:${KEYCLOAK_HOST_PORT:-8180}/realms/${KEYCLOAK_REALM:-agriflow}
+  # Keycloak : `localhost:8180`, l'adresse vue par le navigateur.
+  # Dans un conteneur, `localhost` designe le conteneur lui-meme : les cles de
+  # signature sont donc telechargees par le reseau interne (`keycloak:8080`).
+  # Avec issuer-uri ET jwk-set-uri, Spring valide `iss` sans appeler l'issuer.
+  KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-8180}/realms/${KEYCLOAK_REALM:-agriflow}
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/${KEYCLOAK_REALM:-agriflow}/protocol/openid-connect/certs
   SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS_INTERNAL:-kafka:9092}
 
 networks:
@@ -115,7 +117,9 @@ services:
       KC_METRICS_ENABLED: "true"
       # L'emetteur doit etre identique cote navigateur et cote services, sans
       # quoi la validation du jeton echoue sur le champ `issuer`.
-      KC_HOSTNAME: http://host.docker.internal:${KEYCLOAK_HOST_PORT:-8180}
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_HOST_PORT:-8180}
+      # Les conteneurs joignent Keycloak par `keycloak:8080` (cles de signature).
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HOSTNAME_STRICT: "false"
       KC_HTTP_ENABLED: "true"
     ports:
