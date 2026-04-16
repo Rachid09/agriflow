@@ -77,14 +77,19 @@ L'API `fetch` native est utilisée plutôt qu'une bibliothèque tierce : les bes
 justifient pas une dépendance supplémentaire. Ce choix pourra être revu si l'interception de requêtes
 devient réellement nécessaire.
 
-## Intégration Keycloak — non implémentée
+## Authentification et organisation courante
 
-L'authentification **n'est pas implémentée**. Le point d'intégration est prévu :
-`definirFournisseurDeJeton()` permet d'injecter la source du jeton sans modifier le client HTTP.
+Décision : [ADR-0023](../adr/ADR-0023-authentification-frontend.md).
 
-Restent à réaliser : flux Authorization Code + PKCE, garde de navigation, rafraîchissement du jeton,
-déconnexion. Le client Keycloak `agriflow-web-admin` est déjà configuré
-([05-keycloak-local.md](05-keycloak-local.md)).
+| Module | Rôle |
+|---|---|
+| `src/auth/keycloak.ts` | Connexion `login-required` (Authorization Code + PKCE S256), jeton en mémoire, rafraîchissement, déconnexion. |
+| `src/api/clientHttp.ts` | Ajoute `Authorization`, `X-Correlation-Id` et, si `avecTenant: true`, `X-Tenant-Id` ; convertit les Problem Details en `ErreurApi`. |
+| `src/stores/session.ts` | Utilisateur, adhésions (`GET /api/v1/memberships/me`), organisation courante, `aRole()` (ergonomie uniquement). |
+| `src/router/index.ts` | Garde : une route `meta.exigeOrganisation` sans organisation courante redirige vers `/aucune-organisation`. |
+| `src/views/ParcellesView.vue` + `src/api/parcelles.ts` | Fonctionnalité de référence à reproduire. |
+
+Guide pas à pas pour ajouter une fonctionnalité : [16-premiere-fonctionnalite.md](16-premiere-fonctionnalite.md).
 
 ## Commandes
 

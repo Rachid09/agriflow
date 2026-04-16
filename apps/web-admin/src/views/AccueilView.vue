@@ -14,10 +14,10 @@ import { configuration } from '@/config/environnement'
     <p class="sous-titre">ERP/CRM SaaS multi-tenant pour les organisations agricoles</p>
 
     <div class="avertissement">
-      <strong>Bootstrap technique</strong>
+      <strong>MVP</strong>
       <p>
-        Cette application est un squelette technique. Aucune fonctionnalite metier (organisations,
-        parcelles, clients, commandes) n'est implementee a ce stade.
+        Connexion Keycloak, choix de l'organisation et parcelles (fonctionnalite de reference) sont
+        disponibles. Les autres ecrans restent a construire.
       </p>
     </div>
 

@@ -118,6 +118,7 @@ Index de la documentation du projet. Tout est rédigé en français
 - [ADR-0020 — Transactional Outbox par polling](adr/ADR-0020-transactional-outbox.md)
 - [ADR-0021 — Adhésions et propagation des droits](adr/ADR-0021-adhesions-et-propagation-des-droits.md)
 - [ADR-0022 — Tenant courant et fiabilité des consommateurs](adr/ADR-0022-tenant-courant-et-consommateurs.md)
+- [ADR-0023 — Authentification du frontend](adr/ADR-0023-authentification-frontend.md)
 
 ## Documents hors `docs/`
 
